@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Clarity</title>
+  <style>
+    :root {
+      --bg: #fff8f2;
+      --panel: #fffdf9;
+      --text: #2d2926;
+      --muted: #726860;
+      --primary: #d8795f;
+      --primary-dark: #bd6049;
+      --secondary: #7da68c;
+      --secondary-soft: #e6f0e9;
+      --line: #eadbd0;
+      --shadow: 0 18px 50px rgba(121, 78, 52, 0.14);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        linear-gradient(180deg, rgba(255, 248, 242, 0.96), rgba(255, 248, 242, 1)),
+        radial-gradient(circle at top left, rgba(216, 121, 95, 0.14), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(125, 166, 140, 0.16), transparent 34%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    textarea,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 56px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen {
+      width: 100%;
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .surface {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: 36px;
+      background: rgba(255, 253, 249, 0.92);
+      border: 1px solid rgba(234, 219, 208, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      text-align: center;
+    }
+
+    h1,
+    h2,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 14px;
+      font-size: clamp(36px, 8vw, 64px);
+      line-height: 1.05;
+      font-weight: 800;
+    }
+
+    h2 {
+      margin-bottom: 14px;
+      font-size: 28px;
+      line-height: 1.22;
+    }
+
+    .subtitle {
+      margin-bottom: 34px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.7;
+    }
+
+    .branch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      text-align: left;
+    }
+
+    .branch-card,
+    .option-button {
+      width: 100%;
+      min-height: 96px;
+      padding: 18px;
+      color: var(--text);
+      background: #fffdf9;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 10px 24px rgba(121, 78, 52, 0.08);
+      text-align: left;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .branch-card:hover,
+    .option-button:hover,
+    .primary:hover,
+    .secondary:hover,
+    .ghost:hover {
+      transform: translateY(-1px);
+    }
+
+    .branch-card:hover,
+    .option-button:hover {
+      border-color: rgba(216, 121, 95, 0.55);
+      box-shadow: 0 14px 30px rgba(121, 78, 52, 0.12);
+    }
+
+    .branch-emoji {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 30px;
+    }
+
+    .branch-label {
+      display: block;
+      font-size: 17px;
+      line-height: 1.45;
+      font-weight: 700;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .progress {
+      height: 6px;
+      margin-bottom: 30px;
+      overflow: hidden;
+      background: #f1e1d5;
+      border-radius: 999px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--primary);
+      border-radius: inherit;
+      transition: width 0.2s ease;
+    }
+
+    .question-text {
+      margin-bottom: 22px;
+      font-size: 26px;
+      line-height: 1.35;
+      font-weight: 800;
+    }
+
+    .option-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .option-button {
+      min-height: 64px;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .option-button.selected {
+      border-color: var(--primary);
+      background: #fff2ea;
+    }
+
+    .free-text-panel {
+      margin-top: 18px;
+      padding: 18px;
+      background: var(--secondary-soft);
+      border: 1px solid rgba(125, 166, 140, 0.38);
+      border-radius: 16px;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      color: var(--text);
+      background: #fffdf9;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    textarea {
+      min-height: 170px;
+      padding: 16px;
+      line-height: 1.65;
+      resize: vertical;
+    }
+
+    input {
+      min-height: 48px;
+      padding: 0 14px;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: rgba(216, 121, 95, 0.7);
+      box-shadow: 0 0 0 4px rgba(216, 121, 95, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .right-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .primary,
+    .secondary,
+    .ghost {
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-weight: 750;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--primary);
+      box-shadow: 0 10px 22px rgba(216, 121, 95, 0.26);
+    }
+
+    .primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .secondary {
+      color: #fff;
+      background: var(--secondary);
+      box-shadow: 0 10px 22px rgba(125, 166, 140, 0.2);
+    }
+
+    .ghost {
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+    }
+
+    .ghost[hidden] {
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+    }
+
+    .loading-title {
+      margin-bottom: 12px;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .dots span {
+      display: inline-block;
+      animation: bounce 1.1s infinite ease-in-out both;
+      font-size: 28px;
+      color: var(--primary);
+    }
+
+    .dots span:nth-child(2) {
+      animation-delay: 0.12s;
+    }
+
+    .dots span:nth-child(3) {
+      animation-delay: 0.24s;
+    }
+
+    @keyframes bounce {
+      0%, 80%, 100% {
+        transform: translateY(0);
+        opacity: 0.45;
+      }
+      40% {
+        transform: translateY(-8px);
+        opacity: 1;
+      }
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 22px;
+      padding: 14px 16px;
+      color: #7f2f24;
+      background: #fff0eb;
+      border: 1px solid #f0b3a6;
+      border-radius: 14px;
+      line-height: 1.55;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    .review-textarea {
+      min-height: 230px;
+    }
+
+    .output-textarea {
+      min-height: 360px;
+      background: #fffaf4;
+    }
+
+    .hint {
+      margin-bottom: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 22px 14px;
+        align-items: stretch;
+      }
+
+      .surface {
+        padding: 24px 18px;
+        border-radius: 16px;
+      }
+
+      .branch-grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 40px;
+      }
+
+      h2,
+      .question-text {
+        font-size: 23px;
+      }
+
+      .subtitle {
+        font-size: 16px;
+      }
+
+      .actions,
+      .right-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .primary,
+      .secondary,
+      .ghost {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="landing" class="screen active">
+      <div class="hero">
+        <h1>想清楚，再去用 AI</h1>
+        <p class="subtitle">3 分钟，把模糊的感觉变成精准指令</p>
+        <div id="branchGrid" class="branch-grid" aria-label="选择使用场景"></div>
+      </div>
+    </section>
+
+    <section id="questions" class="screen">
+      <div class="surface">
+        <div class="progress-meta">
+          <span id="progressLabel"></span>
+          <span id="branchLabel"></span>
+        </div>
+        <div class="progress" aria-hidden="true">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div id="questionText" class="question-text"></div>
+        <div id="questionBody"></div>
+        <div class="actions">
+          <button id="backButton" class="ghost" type="button">← 上一题</button>
+          <div id="questionActions" class="right-actions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="confirming" class="screen">
+      <div class="surface loading">
+        <div class="loading-title">正在理解你的需求…</div>
+        <div class="dots" aria-hidden="true"><span>•</span><span>•</span><span>•</span></div>
+        <div id="confirmError" class="error-box"></div>
+        <div class="actions">
+          <span></span>
+          <button id="retryConfirmButton" class="primary" type="button" hidden>重试</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="review" class="screen">
+      <div class="surface">
+        <h2>先核对一下你的需求</h2>
+        <p class="hint">这段文字可以直接修改，生成指令时会使用你当前确认的版本。</p>
+        <textarea id="summaryInput" class="review-textarea"></textarea>
+        <div class="actions">
+          <button id="reviewBackButton" class="ghost" type="button">← 回到问题</button>
+          <button id="generateButton" class="primary" type="button">确认，生成指令 →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="generating" class="screen">
+      <div class="surface loading">
+        <div class="loading-title">正在生成指令…</div>
+        <div class="dots" aria-hidden="true"><span>•</span><span>•</span><span>•</span></div>
+        <div id="generateError" class="error-box"></div>
+        <div class="actions">
+          <span></span>
+          <button id="retryGenerateButton" class="primary" type="button" hidden>重试</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="output" class="screen">
+      <div class="surface">
+        <h2>你的精准指令</h2>
+        <p class="hint">可以直接复制到任何 AI 工具里使用。</p>
+        <textarea id="promptOutput" class="output-textarea" readonly></textarea>
+        <div class="actions">
+          <button id="restartButton" class="ghost" type="button">重新开始</button>
+          <button id="copyButton" class="secondary" type="button">复制指令</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "";
+
+    const BRANCHES = {
+      A: {
+        label: "有个模糊想法，想做 / 写 / 产出点什么",
+        emoji: "✏️",
+        questions: [
+          {
+            id: "A1", type: "single", required: true,
+            text: "你最终想产出什么形式？",
+            options: [
+              { label: "一篇文章 / 帖子 / 推文" },
+              { label: "视频或播客脚本" },
+              { label: "报告 / 方案 / PPT 大纲" },
+              { label: "其他，我来描述", freeText: true },
+            ],
+          },
+          {
+            id: "A2", type: "single", required: true,
+            text: "这是给谁看的？",
+            options: [
+              { label: "给自己，帮自己理清思路" },
+              { label: "给特定的人（朋友 / 同事 / 老板）" },
+              { label: "给不认识的读者或观众" },
+              { label: "还不确定" },
+            ],
+          },
+          {
+            id: "A3", type: "single", required: true,
+            text: "你现在手头有什么？",
+            options: [
+              { label: "完全空白，脑子里什么都没有" },
+              { label: "有一些想法，但很零散" },
+              { label: "有草稿或方向，但感觉哪里不对" },
+              { label: "有明确内容，需要优化表达" },
+            ],
+          },
+          {
+            id: "A4", type: "text", required: false,
+            text: "你最想表达的核心是什么？一句话，说不出来也没关系。",
+            placeholder: "随便写，不用完整……",
+          },
+          {
+            id: "A5", type: "text", required: false,
+            text: "有什么你绝对不想出现的内容、风格或限制？",
+            placeholder: "没有的话直接跳过",
+          },
+        ],
+      },
+      B: {
+        label: "面对一个具体问题，需要想清楚或做决定",
+        emoji: "🧭",
+        questions: [
+          {
+            id: "B1", type: "single", required: true,
+            text: "你面对的是哪类问题？",
+            options: [
+              { label: "要做一个选择或决定" },
+              { label: "要理清一件复杂的事" },
+              { label: "要分析某个情况或数据" },
+              { label: "要准备回答或应对某个问题" },
+            ],
+          },
+          {
+            id: "B2", type: "single", required: true,
+            text: "你最希望 AI 帮你做什么？",
+            options: [
+              { label: "帮我列出所有可能的选项" },
+              { label: "帮我分析利弊或风险" },
+              { label: "帮我把混乱的思路整理清楚" },
+              { label: "直接给我一个行动建议" },
+            ],
+          },
+          {
+            id: "B3", type: "text", required: false,
+            text: "你已经排除了哪些方向，或者有什么明确的限制条件？",
+            placeholder: "没有的话直接跳过",
+          },
+          {
+            id: "B4", type: "single", required: true,
+            text: "这个结论是给自己用，还是要呈现给别人？",
+            options: [
+              { label: "给自己，帮我想清楚就行" },
+              { label: "要呈现或说明给别人（比如汇报、说服某人）" },
+            ],
+          },
+        ],
+      },
+      C: {
+        label: "想学某样东西，不知道怎么开始",
+        emoji: "📖",
+        questions: [
+          {
+            id: "C1", type: "text", required: true,
+            text: "你想学什么？对它现在了解多少？",
+            placeholder: "比如：想学 Python，完全没基础……",
+          },
+          {
+            id: "C2", type: "single", required: true,
+            text: "学这个主要是为了？",
+            options: [
+              { label: "找工作 / 实习 / 升职" },
+              { label: "完成某个具体的项目或任务" },
+              { label: "个人兴趣，想了解" },
+              { label: "解决眼前一个具体问题" },
+            ],
+          },
+          {
+            id: "C3", type: "single", required: true,
+            text: "你能投入多少时间？",
+            options: [
+              { label: "很少（每周几小时）" },
+              { label: "一般（每天 1 小时左右）" },
+              { label: "比较多（每天 2 小时以上）" },
+            ],
+          },
+          {
+            id: "C4", type: "single", required: true,
+            text: "你更喜欢哪种学习方式？",
+            options: [
+              { label: "看教程 / 读文档，系统学" },
+              { label: "边做边学，直接上手做项目" },
+              { label: "有人带着讲，循序渐进" },
+              { label: "刷题 / 练习，靠做题巩固" },
+            ],
+          },
+        ],
+      },
+      D: {
+        label: "想让 AI 帮我完成某件工作，但不知道怎么说",
+        emoji: "⚙️",
+        questions: [
+          {
+            id: "D1", type: "text", required: true,
+            text: "你想让 AI 帮你完成什么？",
+            placeholder: "随便描述，不用精确……",
+          },
+          {
+            id: "D2", type: "single", required: true,
+            text: "你希望 AI 输出什么形式？",
+            options: [
+              { label: "一段文字或文章" },
+              { label: "代码" },
+              { label: "表格 / 列表 / 清单" },
+              { label: "分析报告" },
+              { label: "其他，我来说", freeText: true },
+            ],
+          },
+          {
+            id: "D3", type: "text", required: false,
+            text: "有风格、语气、长度方面的要求吗？",
+            placeholder: "没有的话直接跳过",
+          },
+          {
+            id: "D4", type: "text", required: false,
+            text: "有参考例子吗？见过\"就是这种感觉\"的？",
+            placeholder: "没有的话直接跳过",
+          },
+        ],
+      },
+    };
+
+    const screens = {
+      LANDING: document.querySelector("#landing"),
+      QUESTIONS: document.querySelector("#questions"),
+      CONFIRMING: document.querySelector("#confirming"),
+      REVIEW: document.querySelector("#review"),
+      GENERATING: document.querySelector("#generating"),
+      OUTPUT: document.querySelector("#output"),
+    };
+
+    const state = {
+      view: "LANDING",
+      currentBranch: "",
+      questionIndex: 0,
+      answersById: {},
+      freeTextChoice: null,
+      summary: "",
+      prompt: "",
+    };
+
+    const branchGrid = document.querySelector("#branchGrid");
+    const progressLabel = document.querySelector("#progressLabel");
+    const branchLabel = document.querySelector("#branchLabel");
+    const progressFill = document.querySelector("#progressFill");
+    const questionText = document.querySelector("#questionText");
+    const questionBody = document.querySelector("#questionBody");
+    const questionActions = document.querySelector("#questionActions");
+    const backButton = document.querySelector("#backButton");
+    const confirmError = document.querySelector("#confirmError");
+    const retryConfirmButton = document.querySelector("#retryConfirmButton");
+    const summaryInput = document.querySelector("#summaryInput");
+    const reviewBackButton = document.querySelector("#reviewBackButton");
+    const generateButton = document.querySelector("#generateButton");
+    const generateError = document.querySelector("#generateError");
+    const retryGenerateButton = document.querySelector("#retryGenerateButton");
+    const promptOutput = document.querySelector("#promptOutput");
+    const copyButton = document.querySelector("#copyButton");
+    const restartButton = document.querySelector("#restartButton");
+
+    function setView(view) {
+      state.view = view;
+      Object.entries(screens).forEach(([key, section]) => {
+        section.classList.toggle("active", key === view);
+      });
+    }
+
+    function getQuestions() {
+      return BRANCHES[state.currentBranch].questions;
+    }
+
+    function renderLanding() {
+      branchGrid.innerHTML = "";
+      Object.entries(BRANCHES).forEach(([key, branch]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "branch-card";
+        button.innerHTML = `
+          <span class="branch-emoji">${branch.emoji}</span>
+          <span class="branch-label">${branch.label}</span>
+        `;
+        button.addEventListener("click", () => {
+          state.currentBranch = key;
+          state.questionIndex = 0;
+          state.answersById = {};
+          state.freeTextChoice = null;
+          setView("QUESTIONS");
+          renderQuestion();
+        });
+        branchGrid.appendChild(button);
+      });
+    }
+
+    function renderQuestion() {
+      const questions = getQuestions();
+      const question = questions[state.questionIndex];
+      const progress = ((state.questionIndex + 1) / questions.length) * 100;
+
+      progressLabel.textContent = `第 ${state.questionIndex + 1} 题 / 共 ${questions.length} 题`;
+      branchLabel.textContent = BRANCHES[state.currentBranch].label;
+      progressFill.style.width = `${progress}%`;
+      questionText.textContent = question.text;
+      questionBody.innerHTML = "";
+      questionActions.innerHTML = "";
+      backButton.hidden = state.questionIndex === 0;
+
+      // 重进本题时，若之前选的是「其他」这类自由文本选项，恢复出追加输入框（否则用户看不到已填内容）。
+      state.freeTextChoice = null;
+      if (question.type === "single") {
+        const saved = state.answersById[question.id];
+        const matched = saved && question.options.find((option) => option.freeText && saved.startsWith(option.label));
+        if (matched) {
+          state.freeTextChoice = matched;
+        }
+      }
+
+      if (question.type === "single") {
+        renderSingleQuestion(question);
+      } else {
+        renderTextQuestion(question);
+      }
+    }
+
+    function renderSingleQuestion(question) {
+      const list = document.createElement("div");
+      list.className = "option-list";
+
+      question.options.forEach((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "option-button";
+        button.textContent = option.label;
+        if (state.answersById[question.id]?.startsWith(option.label)) {
+          button.classList.add("selected");
+        }
+
+        button.addEventListener("click", () => {
+          state.answersById[question.id] = option.label;
+          if (option.freeText) {
+            state.freeTextChoice = option;
+            questionBody.innerHTML = "";
+            questionActions.innerHTML = "";
+            renderSingleQuestion(question);
+            return;
+          }
+          goNext();
+        });
+
+        list.appendChild(button);
+      });
+
+      questionBody.appendChild(list);
+
+      if (state.freeTextChoice) {
+        const panel = document.createElement("div");
+        panel.className = "free-text-panel";
+        panel.innerHTML = `
+          <input id="freeTextInput" type="text" placeholder="补充描述一下……" autocomplete="off">
+        `;
+        questionBody.appendChild(panel);
+
+        const input = panel.querySelector("#freeTextInput");
+        // 回填之前填过的补充内容：存储格式是「标签：补充」，截掉标签前缀还原用户输入。
+        const savedAnswer = state.answersById[question.id] || "";
+        const prefix = `${state.freeTextChoice.label}：`;
+        if (savedAnswer.startsWith(prefix)) {
+          input.value = savedAnswer.slice(prefix.length);
+        }
+        input.focus();
+        const continueButton = document.createElement("button");
+        continueButton.type = "button";
+        continueButton.className = "primary";
+        continueButton.textContent = "继续";
+        continueButton.addEventListener("click", () => {
+          const extra = input.value.trim();
+          state.answersById[question.id] = extra
+            ? `${state.freeTextChoice.label}：${extra}`
+            : state.freeTextChoice.label;
+          goNext();
+        });
+        questionActions.appendChild(continueButton);
+
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            continueButton.click();
+          }
+        });
+      }
+    }
+
+    function renderTextQuestion(question) {
+      const textarea = document.createElement("textarea");
+      textarea.placeholder = question.placeholder || "";
+      textarea.value = state.answersById[question.id] || "";
+      questionBody.appendChild(textarea);
+      textarea.focus();
+
+      const continueButton = document.createElement("button");
+      continueButton.type = "button";
+      continueButton.className = "primary";
+      continueButton.textContent = "继续";
+      continueButton.addEventListener("click", () => {
+        const value = textarea.value.trim();
+        if (question.required && !value) {
+          textarea.focus();
+          return;
+        }
+        state.answersById[question.id] = value;
+        goNext();
+      });
+
+      if (!question.required) {
+        const skipButton = document.createElement("button");
+        skipButton.type = "button";
+        skipButton.className = "ghost";
+        skipButton.textContent = "跳过";
+        skipButton.addEventListener("click", () => {
+          state.answersById[question.id] = "";
+          goNext();
+        });
+        questionActions.appendChild(skipButton);
+      }
+
+      questionActions.appendChild(continueButton);
+
+      textarea.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          continueButton.click();
+        }
+      });
+    }
+
+    function goNext() {
+      const questions = getQuestions();
+      if (state.questionIndex >= questions.length - 1) {
+        startConfirm();
+        return;
+      }
+      state.questionIndex += 1;
+      renderQuestion();
+    }
+
+    function buildAnswers() {
+      return getQuestions().map((question) => ({
+        question: question.text,
+        answer: state.answersById[question.id] || "",
+      }));
+    }
+
+    async function postJson(path, body) {
+      const response = await fetch(`${API_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || "请求失败，请稍后重试");
+      }
+      return data;
+    }
+
+    async function startConfirm() {
+      setView("CONFIRMING");
+      confirmError.classList.remove("visible");
+      retryConfirmButton.hidden = true;
+
+      try {
+        const data = await postJson("/confirm", {
+          branch: state.currentBranch,
+          answers: buildAnswers(),
+        });
+        state.summary = data.summary || "";
+        summaryInput.value = state.summary;
+        setView("REVIEW");
+        summaryInput.focus();
+      } catch (error) {
+        confirmError.textContent = error.message;
+        confirmError.classList.add("visible");
+        retryConfirmButton.hidden = false;
+      }
+    }
+
+    async function startGenerate() {
+      const summary = summaryInput.value.trim();
+      if (!summary) {
+        summaryInput.focus();
+        return;
+      }
+
+      state.summary = summary;
+      setView("GENERATING");
+      generateError.classList.remove("visible");
+      retryGenerateButton.hidden = true;
+
+      try {
+        const data = await postJson("/generate", { summary: state.summary });
+        state.prompt = data.prompt || "";
+        promptOutput.value = state.prompt;
+        setView("OUTPUT");
+      } catch (error) {
+        generateError.textContent = error.message;
+        generateError.classList.add("visible");
+        retryGenerateButton.hidden = false;
+      }
+    }
+
+    function resetAll() {
+      state.currentBranch = "";
+      state.questionIndex = 0;
+      state.answersById = {};
+      state.freeTextChoice = null;
+      state.summary = "";
+      state.prompt = "";
+      summaryInput.value = "";
+      promptOutput.value = "";
+      copyButton.textContent = "复制指令";
+      setView("LANDING");
+    }
+
+    backButton.addEventListener("click", () => {
+      if (state.questionIndex > 0) {
+        state.questionIndex -= 1;
+        renderQuestion();
+      }
+    });
+
+    retryConfirmButton.addEventListener("click", startConfirm);
+    generateButton.addEventListener("click", startGenerate);
+    retryGenerateButton.addEventListener("click", startGenerate);
+
+    reviewBackButton.addEventListener("click", () => {
+      setView("QUESTIONS");
+      renderQuestion();
+    });
+
+    async function copyText(text) {
+      // 优先用现代剪贴板 API；它只在 HTTPS/localhost 可用，
+      // 非安全上下文（如本地 http:// 或旧浏览器）下 navigator.clipboard 为 undefined，
+      // 回退到 execCommand 方案，保证本地测试和线上都能复制。
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.focus();
+      helper.select();
+      document.execCommand("copy");
+      document.body.removeChild(helper);
+    }
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await copyText(promptOutput.value);
+        copyButton.textContent = "已复制 ✓";
+      } catch (error) {
+        // 复制失败时提示用户手动操作，而不是静默无反应。
+        copyButton.textContent = "复制失败，请手动选中";
+      }
+      window.setTimeout(() => {
+        copyButton.textContent = "复制指令";
+      }, 2000);
+    });
+
+    restartButton.addEventListener("click", resetAll);
+
+    renderLanding();
+  </script>
+</body>
+</html>
